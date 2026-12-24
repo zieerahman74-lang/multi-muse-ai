@@ -47,9 +47,11 @@ import { ConfirmActionModal } from './components/ConfirmActionModal';
 import { ElectronBrowserPane } from './components/ElectronBrowserPane';
 import { CreativeStudioTab } from './components/CreativeStudioTab';
 import { AccountsDashboard } from './components/AccountsDashboard';
+import { ChatMessage, MuseChatTab } from './components/MuseChatTab';
 
 type TabId =
   | 'accounts'
+  | 'chat'
   | 'grid'
   | 'orchestrator'
   | 'studio'
@@ -68,6 +70,7 @@ export const App: React.FC = () => {
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [commanderSynthesis, setCommanderSynthesis] = useState<string | null>(null);
   const [isSynthesizing, setIsSynthesizing] = useState<boolean>(false);
+  const [chatsByAccount, setChatsByAccount] = useState<Record<string, ChatMessage[]>>({});
   const [workspaceAuth, setWorkspaceAuth] = useState<WorkspaceAuthState>({
     clientId: '',
     isConnected: false,
@@ -447,10 +450,29 @@ export const App: React.FC = () => {
             selectedMuseId={selectedMuseId}
             onSelectMuse={setSelectedMuseId}
             onOpenBroadcast={() => setActiveTab('orchestrator')}
-            onOpenMuseTalk={() => setActiveTab('orchestrator')}
+            onOpenMuseTalk={() => setActiveTab('chat')}
             onOpenAddAccount={() => setActiveTab('muses')}
             onOpenStudio={() => setActiveTab('studio')}
             isGridView={activeTab === 'grid'}
+          />
+        );
+      case 'chat':
+        return (
+          <MuseChatTab
+            accounts={museAccounts}
+            selectedMuseId={selectedMuseId}
+            onSelectMuseId={setSelectedMuseId}
+            chatsByAccount={chatsByAccount}
+            onAddMessage={(accountId, msg) =>
+              setChatsByAccount((prev) => ({
+                ...prev,
+                [accountId]: [...(prev[accountId] || []), msg],
+              }))
+            }
+            onClearChat={(accountId) =>
+              setChatsByAccount((prev) => ({ ...prev, [accountId]: [] }))
+            }
+            onOpenApiKeys={() => setActiveTab('muses')}
           />
         );
       case 'orchestrator':
@@ -547,6 +569,7 @@ export const App: React.FC = () => {
               {(
                 [
                   { id: 'accounts', label: 'Akun', icon: Users },
+                  { id: 'chat', label: 'Chat Akun', icon: MessageSquare },
                   { id: 'studio', label: 'Studio Kreatif', icon: Wand2 },
                   { id: 'skills', label: '100 Skill', icon: Wrench },
                   { id: 'connections', label: 'Koneksi', icon: Link2 },
@@ -694,9 +717,9 @@ export const App: React.FC = () => {
           {(
             [
               { id: 'accounts', label: 'Akun', icon: Users },
-              { id: 'orchestrator', label: 'Muse Talk', icon: Bot },
+              { id: 'chat', label: 'Chat', icon: MessageSquare },
+              { id: 'orchestrator', label: 'Broadcast', icon: Bot },
               { id: 'studio', label: 'Studio', icon: Wand2 },
-              { id: 'skills', label: 'Skill', icon: Wrench },
               { id: 'muses', label: 'API Key', icon: Key },
             ] as const
           ).map((tab) => {
