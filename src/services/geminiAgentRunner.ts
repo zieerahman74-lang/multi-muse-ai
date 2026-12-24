@@ -374,7 +374,7 @@ interface GeminiPart {
 }
 
 interface GeminiContent {
-  role: 'user' | 'model' | 'function';
+  role: 'user' | 'model';
   parts: GeminiPart[];
 }
 
@@ -522,7 +522,7 @@ export async function runMuseAgent(params: {
       });
     }
 
-    contents.push({ role: 'function', parts: responseParts });
+    contents.push({ role: 'user', parts: responseParts });
   }
 
   callbacks.onStatusChange('completed');
