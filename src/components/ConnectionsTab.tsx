@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import {
   CheckCircle2,
   Chrome,
+  Copy,
   ExternalLink,
   FolderOpen,
+  KeyRound,
   LogOut,
   Mail,
   RefreshCw,
@@ -12,6 +14,7 @@ import {
 } from 'lucide-react';
 import { ChromePageContext, ChromeTabInfo, WorkspaceAuthState } from '../types';
 import { isExtensionContext, listChromeTabs } from '../services/chromeBridge';
+import { gmailListMessages } from '../services/googleWorkspace';
 
 interface ConnectionsTabProps {
   activePage: ChromePageContext | null;
@@ -35,7 +38,35 @@ export const ConnectionsTab: React.FC<ConnectionsTabProps> = ({
   const [tabs, setTabs] = useState<ChromeTabInfo[]>([]);
   const [loadingTabs, setLoadingTabs] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [checkingOtp, setCheckingOtp] = useState(false);
+  const [otpResult, setOtpResult] = useState<{ code: string; subject: string; from: string } | null>(null);
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [copiedOtp, setCopiedOtp] = useState(false);
   const inExtension = isExtensionContext();
+
+  const handleCheckOtp = async () => {
+    setCheckingOtp(true);
+    setOtpError(null);
+    try {
+      const res = (await gmailListMessages(5, 'OTP OR verification OR kode OR verify')) as {
+        messages?: Array<{ from: string; subject: string; snippet: string }>;
+      };
+      const msgs = res.messages || [];
+      for (const m of msgs) {
+        const combined = `${m.subject} ${m.snippet}`;
+        const match = combined.match(/\b(\d{4,8})\b/);
+        if (match) {
+          setOtpResult({ code: match[1], subject: m.subject, from: m.from });
+          return;
+        }
+      }
+      setOtpError('Belum ada email berisi kode OTP 4-8 digit di inbox terbaru.');
+    } catch (err) {
+      setOtpError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCheckingOtp(false);
+    }
+  };
 
   const handleLoadTabs = async () => {
     setLoadingTabs(true);
@@ -179,6 +210,46 @@ export const ConnectionsTab: React.FC<ConnectionsTabProps> = ({
                 Izin aktif: Gmail, Calendar, Drive, Docs (token disimpan di memori saja)
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleCheckOtp}
+              disabled={checkingOtp}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 px-3 py-2 text-xs font-semibold text-white hover:from-indigo-400 hover:to-purple-500 disabled:opacity-60 cursor-pointer"
+            >
+              <KeyRound className="h-3.5 w-3.5" />
+              {checkingOtp ? 'Mencari OTP di Gmail...' : 'Cek Kode OTP Terbaru di Gmail'}
+            </button>
+
+            {otpResult && (
+              <div className="rounded-xl border border-indigo-500/40 bg-indigo-950/40 p-2.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-base font-extrabold tracking-widest text-white">
+                    {otpResult.code}
+                  </div>
+                  <div className="text-[10px] text-slate-300 truncate">{otpResult.subject}</div>
+                  <div className="text-[10px] text-slate-400 truncate">{otpResult.from}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(otpResult.code);
+                    setCopiedOtp(true);
+                    setTimeout(() => setCopiedOtp(false), 1500);
+                  }}
+                  className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-950 cursor-pointer"
+                >
+                  <Copy className="h-3 w-3" />
+                  {copiedOtp ? 'Tersalin!' : 'Salin'}
+                </button>
+              </div>
+            )}
+
+            {otpError && (
+              <div className="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2">
+                {otpError}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onDisconnectWorkspace}
