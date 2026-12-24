@@ -2,6 +2,7 @@
   "name": "multi-muse-ai",
   "version": "1.1.0",
   "private": true,
+  "author": "zieerahman74-lang",
   "description": "Multi-Muse AI — Chrome Extension & Electron Desktop App untuk Multi-Akun AI Agent Orchestrator, Skill Library, Kontrol Web Otomatis, dan Google Workspace",
   "main": "electron/main.cjs",
   "type": "module",
@@ -27,15 +28,15 @@
     ],
     "win": {
       "target": "nsis",
-      "icon": "public/icons/icon128.png"
+      "icon": "public/icons/icon512.png"
     },
     "mac": {
       "target": "dmg",
-      "icon": "public/icons/icon128.png"
+      "icon": "public/icons/icon512.png"
     },
     "linux": {
       "target": "AppImage",
-      "icon": "public/icons/icon128.png"
+      "icon": "public/icons/icon512.png"
     }
   },
   "dependencies": {
