@@ -593,3 +593,53 @@ Kembalikan HANYA JSON array valid tanpa markdown code fence, format:
   }
   return parsed.slice(0, agentCount);
 }
+
+export async function synthesizeCommanderResults(params: {
+  muse: MuseAccount;
+  goal: string;
+  agentResults: Array<{ agentName: string; task: string; output: string }>;
+}): Promise<string> {
+  const { muse, goal, agentResults } = params;
+  if (!muse.apiKey.trim() || agentResults.length === 0) {
+    return agentResults.map((r) => `### ${r.agentName}\n${r.output}`).join('\n\n');
+  }
+
+  const combinedInput = agentResults
+    .map(
+      (r, idx) =>
+        `--- AGENT ${idx + 1}: ${r.agentName} ---\nTugas: ${r.task}\nHasil:\n${r.output}`
+    )
+    .join('\n\n');
+
+  const prompt = `Kamu adalah Commander Multi-Muse AI. Gabungkan hasil kerja paralel dari ${agentResults.length} agent berikut menjadi SATU jawaban akhir yang utuh, terstruktur rapi, tidak berulang, dan langsung bisa dipakai pengguna dalam Bahasa Indonesia.
+
+Tujuan Utama Pengguna: "${goal}"
+
+${combinedInput}`;
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    muse.model
+  )}:generateContent?key=${encodeURIComponent(muse.apiKey.trim())}`;
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.35 },
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Gagal menyintesis hasil Commander (${res.status})`);
+  }
+
+  const data = (await res.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+  };
+  return (
+    data.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('\n') ||
+    'Sintesis selesai.'
+  );
+}
+

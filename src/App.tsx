@@ -25,6 +25,7 @@ import {
 import {
   planSubtasksWithOrchestrator,
   runMuseAgent,
+  synthesizeCommanderResults,
 } from './services/geminiAgentRunner';
 import { OrchestratorTab } from './components/OrchestratorTab';
 import { MuseAccountsTab } from './components/MuseAccountsTab';
@@ -45,6 +46,8 @@ export const App: React.FC = () => {
   const [activePage, setActivePage] = useState<ChromePageContext | null>(null);
   const [confirmQueue, setConfirmQueue] = useState<PendingConfirmation[]>([]);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [commanderSynthesis, setCommanderSynthesis] = useState<string | null>(null);
+  const [isSynthesizing, setIsSynthesizing] = useState<boolean>(false);
   const [workspaceAuth, setWorkspaceAuth] = useState<WorkspaceAuthState>({
     clientId: '',
     isConnected: false,
@@ -176,17 +179,20 @@ export const App: React.FC = () => {
     });
 
     setAgents((prev) => [...newAgents, ...prev]);
+    setCommanderSynthesis(null);
+
+    const completedResults: Array<{ agentName: string; task: string; output: string }> = [];
 
     await Promise.all(
       newAgents.map(async (ag) => {
-        const muse = museAccounts.find((m) => m.id === ag.museAccountId) || primaryMuse;
+        let muse = museAccounts.find((m) => m.id === ag.museAccountId) || primaryMuse;
         const skill = skills.find((s) => s.id === ag.skillId) || fallbackSkill;
 
-        try {
-          const output = await runMuseAgent({
+        const runWithAccount = async (targetMuse: MuseAccount) =>
+          runMuseAgent({
             agentId: ag.id,
             agentName: ag.name,
-            muse,
+            muse: targetMuse,
             skill,
             task: ag.task,
             attachedContext: pageContextText,
@@ -211,7 +217,7 @@ export const App: React.FC = () => {
               onTokensUsed: (tokens) => {
                 setMuseAccounts((prev) => {
                   const updated = prev.map((m) =>
-                    m.id === muse.id
+                    m.id === targetMuse.id
                       ? {
                           ...m,
                           stats: {
@@ -227,6 +233,30 @@ export const App: React.FC = () => {
               },
               onRequestConfirm: requestConfirmation,
             },
+          });
+
+        try {
+          let output: string;
+          try {
+            output = await runWithAccount(muse);
+          } catch (firstErr) {
+            const msg = firstErr instanceof Error ? firstErr.message : String(firstErr);
+            const isQuotaError = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED');
+            const backupMuse = isQuotaError
+              ? activeMuses.find((m) => m.id !== muse.id && m.apiKey.trim())
+              : undefined;
+            if (backupMuse) {
+              muse = backupMuse;
+              output = await runWithAccount(backupMuse);
+            } else {
+              throw firstErr;
+            }
+          }
+
+          completedResults.push({
+            agentName: ag.name,
+            task: ag.task,
+            output,
           });
 
           setAgents((prev) =>
@@ -274,6 +304,22 @@ export const App: React.FC = () => {
         }
       })
     );
+
+    if (newAgents.length > 1 && completedResults.length > 0) {
+      setIsSynthesizing(true);
+      try {
+        const synthesis = await synthesizeCommanderResults({
+          muse: primaryMuse,
+          goal: params.goal,
+          agentResults: completedResults,
+        });
+        setCommanderSynthesis(synthesis);
+      } catch {
+        // fallback if synthesis fails
+      } finally {
+        setIsSynthesizing(false);
+      }
+    }
   };
 
   const handleSaveMuseAccount = (account: MuseAccount) => {
@@ -458,11 +504,14 @@ export const App: React.FC = () => {
             activePage={activePage}
             onRefreshPageContext={refreshPageContext}
             onLaunchSwarm={handleLaunchSwarm}
-            onClearCompleted={() =>
+            commanderSynthesis={commanderSynthesis}
+            isSynthesizing={isSynthesizing}
+            onClearCompleted={() => {
+              setCommanderSynthesis(null);
               setAgents((prev) =>
                 prev.filter((a) => a.status === 'running' || a.status === 'waiting_confirm')
-              )
-            }
+              );
+            }}
           />
         )}
 
@@ -518,7 +567,12 @@ export const App: React.FC = () => {
   if (inElectron) {
     return (
       <div className="flex h-screen w-screen overflow-hidden bg-slate-950">
-        <ElectronBrowserPane onPageNavigated={refreshPageContext} />
+        <ElectronBrowserPane
+          museAccounts={museAccounts}
+          selectedMuseId={selectedMuseId}
+          onSelectMuseId={setSelectedMuseId}
+          onPageNavigated={refreshPageContext}
+        />
         {sidePanelContent}
       </div>
     );

@@ -38,6 +38,8 @@ interface OrchestratorTabProps {
     autoPilot: boolean;
   }) => Promise<void>;
   onClearCompleted: () => void;
+  commanderSynthesis: string | null;
+  isSynthesizing: boolean;
 }
 
 export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
@@ -50,6 +52,8 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
   onRefreshPageContext,
   onLaunchSwarm,
   onClearCompleted,
+  commanderSynthesis,
+  isSynthesizing,
 }) => {
   const [goal, setGoal] = useState('');
   const [mode, setMode] = useState<'single_muse' | 'multi_muse'>('single_muse');
@@ -92,12 +96,6 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1500);
   };
-
-  const quickPrompts = [
-    'Ringkas halaman Chrome ini & buat 3 poin aksi',
-    'Cek email Gmail terbaru & buat draf balasan penting',
-    'Riset topik ini dengan 3 agent paralel lalu gabungkan',
-  ];
 
   return (
     <div className="space-y-3.5">
@@ -252,16 +250,41 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
           className="w-full rounded-xl border border-slate-800 bg-slate-950 p-2.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none resize-none"
         />
 
-        {/* Quick prompts */}
-        <div className="flex flex-wrap gap-1.5">
-          {quickPrompts.map((qp) => (
+        {/* 4 Commander Scenario Templates (ala Muse Switcher) */}
+        <div className="grid grid-cols-2 gap-1.5">
+          {[
+            {
+              label: '🎬 Cerita & Video',
+              count: 3,
+              prompt: 'Buat konsep cerita pendek, naskah adegan, dan prompt visual untuk video TikTok/Reels',
+            },
+            {
+              label: '✍️ Copywriting Studio',
+              count: 3,
+              prompt: 'Buat headline, copy landing page AIDA, dan 3 variasi caption iklan untuk produk ini',
+            },
+            {
+              label: '🔍 Riset & Debat',
+              count: 3,
+              prompt: 'Analisis topik/halaman ini dari sudut pandang peluang, risiko, dan strategi terbaik',
+            },
+            {
+              label: '💻 Code & Audit',
+              count: 2,
+              prompt: 'Audit teknis halaman/kode ini, temukan bug atau perbaikan performa, dan beri solusinya',
+            },
+          ].map((tpl) => (
             <button
-              key={qp}
+              key={tpl.label}
               type="button"
-              onClick={() => setGoal(qp)}
-              className="rounded-lg border border-slate-800 bg-slate-950/80 px-2 py-1 text-[10px] text-slate-400 hover:border-indigo-500/40 hover:text-indigo-200 transition cursor-pointer"
+              onClick={() => {
+                setAgentCount(tpl.count);
+                setSkillId('auto');
+                setGoal(tpl.prompt);
+              }}
+              className="rounded-xl border border-slate-800 bg-slate-950/80 px-2.5 py-1.5 text-left text-[10px] font-medium text-slate-300 hover:border-indigo-500/50 hover:text-indigo-200 transition cursor-pointer truncate"
             >
-              {qp}
+              {tpl.label}
             </button>
           ))}
         </div>
@@ -284,6 +307,44 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
           )}
         </button>
       </form>
+
+      {/* Commander Final Synthesis Card */}
+      {(isSynthesizing || commanderSynthesis) && (
+        <div className="rounded-2xl border border-purple-500/40 bg-gradient-to-br from-indigo-950/60 to-purple-950/40 p-3.5 space-y-2 shadow-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-purple-300" />
+              <span className="text-xs font-semibold text-purple-200">
+                Sintesis Akhir Commander
+              </span>
+            </div>
+            {commanderSynthesis && (
+              <button
+                type="button"
+                onClick={() => copyText('commander-synth', commanderSynthesis)}
+                className="inline-flex items-center gap-1 rounded-md bg-slate-900/80 px-2 py-1 text-[10px] text-slate-300 hover:text-white cursor-pointer"
+              >
+                {copiedId === 'commander-synth' ? (
+                  <CheckCircle2 className="h-3 w-3 text-emerald-400" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+                Salin
+              </button>
+            )}
+          </div>
+          {isSynthesizing ? (
+            <div className="flex items-center gap-2 text-xs text-purple-300 py-2">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Menggabungkan hasil semua agent menjadi jawaban akhir...
+            </div>
+          ) : (
+            <div className="rounded-xl border border-purple-500/20 bg-slate-950/80 p-2.5 text-xs text-slate-100 whitespace-pre-wrap leading-relaxed max-h-72 overflow-y-auto">
+              {commanderSynthesis}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Active & Completed Agents List */}
       <div className="space-y-2.5">
