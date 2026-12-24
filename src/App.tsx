@@ -448,27 +448,10 @@ export const App: React.FC = () => {
           <AccountsDashboard
             accounts={museAccounts}
             selectedMuseId={selectedMuseId}
-            totalSkillsCount={skills.filter((s) => s.enabled).length}
-            runningAgentsCount={runningCount}
             onSelectMuse={setSelectedMuseId}
             onOpenBroadcast={() => setActiveTab('orchestrator')}
-            onOpenMuseTalk={() => setActiveTab('chat')}
+            onOpenChat={() => setActiveTab('chat')}
             onOpenAddAccount={() => setActiveTab('muses')}
-            onOpenStudio={() => setActiveTab('studio')}
-            onOpenSkills={() => setActiveTab('skills')}
-            onQuickCommandAll={(goal) => {
-              const activeCount = museAccounts.filter((m) => m.isActive).length;
-              setActiveTab('orchestrator');
-              void handleLaunchSwarm({
-                goal,
-                mode: 'multi_muse',
-                agentCount: Math.max(activeCount, 2),
-                skillId: 'auto',
-                includePageContext: true,
-                autoPilot: true,
-              });
-            }}
-            isGridView={activeTab === 'grid'}
           />
         );
       case 'chat':
@@ -734,7 +717,6 @@ export const App: React.FC = () => {
               { id: 'accounts', label: 'Akun', icon: Users },
               { id: 'chat', label: 'Chat', icon: MessageSquare },
               { id: 'orchestrator', label: 'Broadcast', icon: Bot },
-              { id: 'studio', label: 'Studio', icon: Wand2 },
               { id: 'muses', label: 'API Key', icon: Key },
             ] as const
           ).map((tab) => {
