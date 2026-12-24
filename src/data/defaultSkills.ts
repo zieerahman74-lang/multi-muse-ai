@@ -5,14 +5,20 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
     id: 'skill-web-research',
     name: 'Riset & Analisis Web',
     description:
-      'Membaca halaman Chrome aktif, mengekstrak poin utama, menganalisis data, dan menyusun ringkasan terstruktur.',
+      'Membaca halaman Chrome aktif, memetakan elemen, scroll, dan menyusun ringkasan terstruktur.',
     category: 'research',
     icon: 'Search',
-    tools: ['chrome_get_page_context', 'chrome_scrape_elements', 'chrome_list_tabs'],
+    tools: [
+      'chrome_get_page_context',
+      'chrome_inspect_interactive',
+      'chrome_scrape_elements',
+      'chrome_scroll',
+      'chrome_list_tabs',
+    ],
     enabled: true,
     isBuiltIn: true,
     promptTemplate:
-      'Kamu adalah Agent Riset Web ahli. Gunakan tool chrome_get_page_context dan chrome_scrape_elements untuk membaca halaman aktif. Berikan ringkasan eksekutif, poin penting dalam bullet list, dan insight yang bisa langsung ditindaklanjuti dalam Bahasa Indonesia.',
+      'Kamu adalah Agent Riset Web ahli. Gunakan tool chrome_get_page_context, chrome_scroll, dan chrome_scrape_elements untuk membaca halaman aktif. Berikan ringkasan eksekutif, poin penting dalam bullet list, dan insight yang bisa langsung ditindaklanjuti dalam Bahasa Indonesia.',
   },
   {
     id: 'skill-email-assistant',
@@ -29,23 +35,28 @@ export const DEFAULT_SKILLS: SkillDefinition[] = [
   },
   {
     id: 'skill-chrome-automation',
-    name: 'Otomasi Browser Chrome',
+    name: 'Otomasi Browser & Kontrol Web',
     description:
-      'Membuka tab baru, mengklik tombol/tautan, mengisi form otomatis, dan melakukan scraping elemen DOM di halaman web.',
+      'Kontrol penuh web ala Antigravity: memetakan tombol/input, navigasi URL, klik, isi form, pilih dropdown, scroll, dan scraping.',
     category: 'chrome',
     icon: 'Globe',
     tools: [
       'chrome_list_tabs',
       'chrome_open_tab',
+      'chrome_navigate',
       'chrome_get_page_context',
+      'chrome_inspect_interactive',
       'chrome_click_element',
       'chrome_fill_input',
+      'chrome_select_option',
+      'chrome_scroll',
+      'chrome_press_key',
       'chrome_scrape_elements',
     ],
     enabled: true,
     isBuiltIn: true,
     promptTemplate:
-      'Kamu adalah Agent Otomasi Browser Chrome. Inspeksi halaman aktif terlebih dahulu dengan chrome_get_page_context atau chrome_scrape_elements sebelum melakukan klik atau pengisian form. Jelaskan setiap langkah yang kamu lakukan.',
+      'Kamu adalah Agent Otomasi Browser otonom ala Antigravity. Langkah wajib: 1) Panggil chrome_inspect_interactive atau chrome_get_page_context untuk memetakan selector [data-muse-id="..."] yang akurat. 2) Gunakan chrome_click_element, chrome_fill_input, chrome_select_option, chrome_scroll, chrome_press_key, atau chrome_navigate untuk menyelesaikan tugas di halaman web. Jelaskan setiap aksi yang dilakukan.',
   },
   {
     id: 'skill-workspace-pro',

@@ -11,10 +11,15 @@ chrome.runtime.onInstalled.addListener(() => {
 interface ChromeBridgeRequest {
   type:
     | 'GET_ACTIVE_PAGE_CONTEXT'
+    | 'INSPECT_INTERACTIVE'
     | 'LIST_TABS'
     | 'OPEN_TAB'
+    | 'NAVIGATE_TAB'
     | 'CLICK_ELEMENT'
     | 'FILL_INPUT'
+    | 'SELECT_OPTION'
+    | 'SCROLL_PAGE'
+    | 'PRESS_KEY'
     | 'SCRAPE_ELEMENTS';
   payload?: Record<string, unknown>;
 }
@@ -28,7 +33,6 @@ async function sendToTabContent<T>(tabId: number, message: Record<string, unknow
   try {
     return (await chrome.tabs.sendMessage(tabId, message)) as T;
   } catch {
-    // Inject content.js dynamically if page was already open before extension load
     await chrome.scripting.executeScript({
       target: { tabId },
       files: ['content.js'],
@@ -70,9 +74,30 @@ chrome.runtime.onMessage.addListener(
             break;
           }
 
+          case 'NAVIGATE_TAB': {
+            const url = String(request.payload?.url ?? '');
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+              sendResponse({ ok: false, error: 'URL harus diawali http:// atau https://' });
+              break;
+            }
+            const tab = await getActiveTab();
+            if (!tab?.id) {
+              sendResponse({ ok: false, error: 'Tidak ada tab aktif' });
+              break;
+            }
+            const updated = await chrome.tabs.update(tab.id, { url });
+            sendResponse({ ok: true, data: { id: updated?.id, url: updated?.url } });
+            break;
+          }
+
           case 'GET_ACTIVE_PAGE_CONTEXT': {
             const tab = await getActiveTab();
-            if (!tab?.id || !tab.url || tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://')) {
+            if (
+              !tab?.id ||
+              !tab.url ||
+              tab.url.startsWith('chrome://') ||
+              tab.url.startsWith('chrome-extension://')
+            ) {
               sendResponse({
                 ok: true,
                 data: {
@@ -94,36 +119,12 @@ chrome.runtime.onMessage.addListener(
             break;
           }
 
-          case 'CLICK_ELEMENT': {
-            const tab = await getActiveTab();
-            if (!tab?.id) {
-              sendResponse({ ok: false, error: 'Tidak ada tab aktif' });
-              break;
-            }
-            const res = await sendToTabContent(tab.id, {
-              type: 'CLICK_ELEMENT',
-              selector: request.payload?.selector,
-              textMatch: request.payload?.textMatch,
-            });
-            sendResponse({ ok: true, data: res });
-            break;
-          }
-
-          case 'FILL_INPUT': {
-            const tab = await getActiveTab();
-            if (!tab?.id) {
-              sendResponse({ ok: false, error: 'Tidak ada tab aktif' });
-              break;
-            }
-            const res = await sendToTabContent(tab.id, {
-              type: 'FILL_INPUT',
-              selector: request.payload?.selector,
-              value: request.payload?.value,
-            });
-            sendResponse({ ok: true, data: res });
-            break;
-          }
-
+          case 'INSPECT_INTERACTIVE':
+          case 'CLICK_ELEMENT':
+          case 'FILL_INPUT':
+          case 'SELECT_OPTION':
+          case 'SCROLL_PAGE':
+          case 'PRESS_KEY':
           case 'SCRAPE_ELEMENTS': {
             const tab = await getActiveTab();
             if (!tab?.id) {
@@ -131,9 +132,8 @@ chrome.runtime.onMessage.addListener(
               break;
             }
             const res = await sendToTabContent(tab.id, {
-              type: 'SCRAPE_ELEMENTS',
-              selector: request.payload?.selector,
-              limit: request.payload?.limit ?? 25,
+              type: request.type,
+              ...(request.payload || {}),
             });
             sendResponse({ ok: true, data: res });
             break;
@@ -149,6 +149,6 @@ chrome.runtime.onMessage.addListener(
         });
       }
     })();
-    return true; // keep async message channel open
+    return true;
   }
 );

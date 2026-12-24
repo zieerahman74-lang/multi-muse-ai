@@ -35,6 +35,7 @@ interface OrchestratorTabProps {
     agentCount: number;
     skillId: string | 'auto';
     includePageContext: boolean;
+    autoPilot: boolean;
   }) => Promise<void>;
   onClearCompleted: () => void;
 }
@@ -55,6 +56,7 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
   const [agentCount, setAgentCount] = useState<number>(2);
   const [skillId, setSkillId] = useState<string>('auto');
   const [includePageContext, setIncludePageContext] = useState<boolean>(true);
+  const [autoPilot, setAutoPilot] = useState<boolean>(true);
   const [isLaunching, setIsLaunching] = useState(false);
   const [expandedLogs, setExpandedLogs] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -73,6 +75,7 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
         agentCount,
         skillId,
         includePageContext,
+        autoPilot,
       });
       setGoal('');
     } finally {
@@ -203,27 +206,41 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
           </select>
         </div>
 
-        {/* Active Chrome Tab Context Toggle */}
-        <div className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-950/60 px-2.5 py-2">
-          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer min-w-0">
-            <input
-              type="checkbox"
-              checked={includePageContext}
-              onChange={(e) => setIncludePageContext(e.target.checked)}
-              className="rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-0"
-            />
-            <Globe className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-            <span className="truncate">
-              {activePage ? activePage.title || 'Tab Chrome Aktif' : 'Sertakan Konteks Tab Chrome'}
+        {/* Active Chrome Tab Context & Auto-Pilot Toggles */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-950/60 px-2.5 py-2">
+            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer min-w-0">
+              <input
+                type="checkbox"
+                checked={includePageContext}
+                onChange={(e) => setIncludePageContext(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-0"
+              />
+              <Globe className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">
+                {activePage ? activePage.title || 'Tab Web Aktif' : 'Sertakan Konteks Halaman Web'}
+              </span>
+            </label>
+            <button
+              type="button"
+              onClick={onRefreshPageContext}
+              className="text-[11px] text-indigo-400 hover:text-indigo-300 shrink-0 ml-2 cursor-pointer"
+            >
+              Segarkan
+            </button>
+          </div>
+
+          <label className="flex items-center justify-between rounded-xl border border-slate-800/80 bg-slate-950/60 px-2.5 py-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <span className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={autoPilot}
+                onChange={(e) => setAutoPilot(e.target.checked)}
+                className="rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-0"
+              />
+              <span>⚡ Auto-Pilot Kontrol Web (klik & isi form otomatis tanpa jeda)</span>
             </span>
           </label>
-          <button
-            type="button"
-            onClick={onRefreshPageContext}
-            className="text-[11px] text-indigo-400 hover:text-indigo-300 shrink-0 ml-2 cursor-pointer"
-          >
-            Segarkan
-          </button>
         </div>
 
         {/* Prompt Input */}

@@ -16,7 +16,7 @@ import {
   saveMuseAccounts,
   saveSkills,
 } from './services/storageService';
-import { getActivePageContext } from './services/chromeBridge';
+import { getActivePageContext, isElectronContext } from './services/chromeBridge';
 import {
   authorizeGoogleWorkspace,
   clearWorkspaceToken,
@@ -31,6 +31,7 @@ import { MuseAccountsTab } from './components/MuseAccountsTab';
 import { SkillsTab } from './components/SkillsTab';
 import { ConnectionsTab } from './components/ConnectionsTab';
 import { ConfirmActionModal } from './components/ConfirmActionModal';
+import { ElectronBrowserPane } from './components/ElectronBrowserPane';
 
 type TabId = 'orchestrator' | 'muses' | 'skills' | 'connections';
 
@@ -96,6 +97,7 @@ export const App: React.FC = () => {
     agentCount: number;
     skillId: string | 'auto';
     includePageContext: boolean;
+    autoPilot: boolean;
   }) => {
     const activeMuses = museAccounts.filter((m) => m.isActive);
     const primaryMuse =
@@ -187,6 +189,7 @@ export const App: React.FC = () => {
             skill,
             task: ag.task,
             attachedContext: pageContextText,
+            autoPilot: params.autoPilot,
             callbacks: {
               onLog: (log) => {
                 setAgents((prev) =>
@@ -364,8 +367,16 @@ export const App: React.FC = () => {
     (a) => a.status === 'running' || a.status === 'waiting_confirm'
   ).length;
 
-  return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col max-w-2xl mx-auto">
+  const inElectron = isElectronContext();
+
+  const sidePanelContent = (
+    <div
+      className={
+        inElectron
+          ? 'w-[420px] shrink-0 h-screen bg-slate-950 text-slate-100 flex flex-col border-l border-slate-800'
+          : 'min-h-screen bg-slate-950 text-slate-100 flex flex-col max-w-2xl mx-auto'
+      }
+    >
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md px-3.5 py-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -493,6 +504,17 @@ export const App: React.FC = () => {
       <ConfirmActionModal confirmation={confirmQueue[0] ?? null} />
     </div>
   );
+
+  if (inElectron) {
+    return (
+      <div className="flex h-screen w-screen overflow-hidden bg-slate-950">
+        <ElectronBrowserPane onPageNavigated={refreshPageContext} />
+        {sidePanelContent}
+      </div>
+    );
+  }
+
+  return sidePanelContent;
 };
 
 export default App;

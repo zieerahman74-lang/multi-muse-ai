@@ -1,23 +1,38 @@
-# Multi-Muse AI — Chrome Extension & Multi-Agent Orchestrator
+# Multi-Muse AI — Chrome Extension & Electron Desktop App
 
-Aplikasi **Chrome Extension (Manifest V3) + Side Panel** untuk menjalankan banyak akun **Muse AI** sekaligus, men-spawn banyak agent paralel dari satu atau beberapa akun Muse, dilengkapi **Skill Library** siap pakai, **Otomasi Tab Chrome**, serta koneksi **Gmail & Google Workspace**.
+Aplikasi **Multi-Muse AI** tersedia dalam 2 bentuk sekaligus dalam satu repositori:
+1. **Chrome Extension (Manifest V3 + Side Panel)** dengan kontrol web otonom ala Antigravity (pemetaan DOM `[data-muse-id]`, klik, isi form, pilih dropdown, scroll, tekan tombol keyboard, scraping, dan mode Auto-Pilot).
+2. **Aplikasi Desktop Electron** dengan **Browser Web Terintegrasi** (split-screen: browser di kiri + panel Multi-Muse AI di kanan).
 
-## Cara Pasang di Google Chrome
+---
 
-1. Download ZIP repositori ini (atau `git clone`) ke komputer Anda, lalu ekstrak jika berbentuk ZIP.
-2. Buka `chrome://extensions` di browser Google Chrome.
-3. Aktifkan **Developer mode** di pojok kanan atas.
-4. Klik **Load unpacked** dan pilih folder `dist/` di dalam proyek ini.
+## 1. Cara Pasang sebagai Chrome Extension
+
+1. Download ZIP repositori ini (atau `git clone`) ke komputer Anda, lalu ekstrak.
+2. Buka `chrome://extensions` di Google Chrome.
+3. Aktifkan **Developer mode** (pojok kanan atas).
+4. Klik **Load unpacked** dan pilih folder `dist/`.
 5. Klik ikon **Multi-Muse AI** di toolbar Chrome untuk membuka **Side Panel**.
 
-## Konfigurasi Awal
+---
 
-1. **Gemini API Key**: Buka tab **Muse Akun**, edit atau tambah akun Muse, lalu masukkan **Gemini API Key** Anda dari Google AI Studio.
-2. **Gmail & Google Workspace (Opsional)**: Buka tab **Koneksi**, masukkan **Google OAuth Client ID** (`*.apps.googleusercontent.com`), lalu klik **Hubungkan Google Workspace**.
-
-## Pengembangan Lokal
+## 2. Cara Menjalankan Aplikasi Desktop Electron
 
 ```bash
 npm install
-npm run build
+npm run electron
 ```
+
+Atau build menjadi installer siap pakai:
+- **Windows (`.exe`)**: `npm run dist:win`
+- **macOS (`.dmg`)**: `npm run dist:mac`
+- **Linux (`.AppImage`)**: `npm run dist:linux`
+
+*(Setiap kali ada push ke `main`, GitHub Actions juga otomatis membuild artefak `.exe`, `.dmg`, dan `.AppImage` di tab **Actions** repositori ini.)*
+
+---
+
+## 3. Konfigurasi Awal
+
+1. **Gemini API Key**: Buka tab **Muse Akun**, edit atau tambah akun Muse, lalu masukkan **Gemini API Key** Anda dari Google AI Studio.
+2. **Gmail & Google Workspace (Opsional)**: Buka tab **Koneksi**, masukkan **Google OAuth Client ID** (`*.apps.googleusercontent.com`), lalu klik **Hubungkan Google Workspace**.

@@ -32,10 +32,15 @@ export type SkillCategory =
 
 export type AgentToolName =
   | 'chrome_get_page_context'
+  | 'chrome_inspect_interactive'
   | 'chrome_list_tabs'
   | 'chrome_open_tab'
+  | 'chrome_navigate'
   | 'chrome_click_element'
   | 'chrome_fill_input'
+  | 'chrome_select_option'
+  | 'chrome_scroll'
+  | 'chrome_press_key'
   | 'chrome_scrape_elements'
   | 'gmail_list_messages'
   | 'gmail_read_message'

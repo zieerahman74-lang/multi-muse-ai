@@ -9,9 +9,14 @@ import {
   clickChromeElement,
   fillChromeInput,
   getActivePageContext,
+  inspectInteractiveElements,
   listChromeTabs,
+  navigateActiveTab,
   openChromeTab,
+  pressChromeKey,
   scrapeChromeElements,
+  scrollChromePage,
+  selectChromeOption,
 } from './chromeBridge';
 import {
   calendarCreateEvent,
@@ -36,17 +41,39 @@ interface GeminiFunctionDeclaration {
 const ALL_TOOL_DECLARATIONS: Record<AgentToolName, GeminiFunctionDeclaration> = {
   chrome_get_page_context: {
     name: 'chrome_get_page_context',
-    description: 'Membaca judul, URL, teks terpilih, dan isi teks dari tab Chrome yang sedang aktif.',
+    description: 'Membaca judul, URL, teks terpilih, dan isi teks dari halaman web yang sedang aktif.',
     parameters: { type: 'OBJECT', properties: {} },
+  },
+  chrome_inspect_interactive: {
+    name: 'chrome_inspect_interactive',
+    description:
+      'Memetakan semua tombol, tautan, input, dan dropdown interaktif yang terlihat di halaman beserta selector [data-muse-id="..."] yang akurat.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        limit: { type: 'NUMBER', description: 'Maksimal elemen (default 60)' },
+      },
+    },
   },
   chrome_list_tabs: {
     name: 'chrome_list_tabs',
-    description: 'Menampilkan daftar semua tab yang sedang terbuka di jendela Chrome saat ini.',
+    description: 'Menampilkan daftar semua tab yang sedang terbuka di jendela browser saat ini.',
     parameters: { type: 'OBJECT', properties: {} },
   },
   chrome_open_tab: {
     name: 'chrome_open_tab',
-    description: 'Membuka tab baru di Chrome dengan URL tertentu.',
+    description: 'Membuka tab baru dengan URL tertentu.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        url: { type: 'STRING', description: 'URL lengkap diawali https:// atau http://' },
+      },
+      required: ['url'],
+    },
+  },
+  chrome_navigate: {
+    name: 'chrome_navigate',
+    description: 'Mengarahkan tab/browser aktif ke URL baru.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -57,7 +84,7 @@ const ALL_TOOL_DECLARATIONS: Record<AgentToolName, GeminiFunctionDeclaration> = 
   },
   chrome_click_element: {
     name: 'chrome_click_element',
-    description: 'Mengklik tombol atau tautan di tab aktif berdasarkan CSS selector atau teks tombol.',
+    description: 'Mengklik tombol atau tautan di halaman aktif berdasarkan CSS selector (termasuk [data-muse-id="..."]) atau teks tombol.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -68,7 +95,7 @@ const ALL_TOOL_DECLARATIONS: Record<AgentToolName, GeminiFunctionDeclaration> = 
   },
   chrome_fill_input: {
     name: 'chrome_fill_input',
-    description: 'Mengisi kolom input atau textarea pada tab Chrome aktif.',
+    description: 'Mengisi kolom input atau textarea pada halaman web aktif.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -76,6 +103,42 @@ const ALL_TOOL_DECLARATIONS: Record<AgentToolName, GeminiFunctionDeclaration> = 
         value: { type: 'STRING', description: 'Teks yang akan diisikan' },
       },
       required: ['selector', 'value'],
+    },
+  },
+  chrome_select_option: {
+    name: 'chrome_select_option',
+    description: 'Memilih nilai pada elemen dropdown <select>.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        selector: { type: 'STRING', description: 'CSS selector elemen <select>' },
+        value: { type: 'STRING', description: 'Nilai option yang dipilih' },
+      },
+      required: ['selector', 'value'],
+    },
+  },
+  chrome_scroll: {
+    name: 'chrome_scroll',
+    description: 'Menggulir (scroll) halaman web ke atas, bawah, paling atas, atau paling bawah.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        direction: { type: 'STRING', description: 'Arah scroll: "up", "down", "top", atau "bottom"' },
+        amount: { type: 'NUMBER', description: 'Jarak pixel scroll (default 550)' },
+      },
+      required: ['direction'],
+    },
+  },
+  chrome_press_key: {
+    name: 'chrome_press_key',
+    description: 'Menekan tombol keyboard (misal "Enter", "Escape", "Tab") pada elemen atau form aktif.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        key: { type: 'STRING', description: 'Nama tombol keyboard, misalnya "Enter"' },
+        selector: { type: 'STRING', description: 'CSS selector target opsional' },
+      },
+      required: ['key'],
     },
   },
   chrome_scrape_elements: {
@@ -201,18 +264,20 @@ async function executeAgentTool(
   args: Record<string, unknown>,
   agentId: string,
   agentName: string,
+  autoPilot: boolean,
   callbacks: RunAgentCallbacks
 ): Promise<unknown> {
-  const needsConfirmation = (
-    ['gmail_send_email', 'calendar_create_event', 'chrome_click_element', 'chrome_fill_input'] as AgentToolName[]
-  ).includes(name);
+  const alwaysConfirm: AgentToolName[] = ['gmail_send_email', 'calendar_create_event'];
+  const browserConfirm: AgentToolName[] = ['chrome_click_element', 'chrome_fill_input'];
+  const needsConfirmation =
+    alwaysConfirm.includes(name) || (!autoPilot && browserConfirm.includes(name));
 
   if (needsConfirmation) {
     callbacks.onStatusChange('waiting_confirm');
     const summaryMap: Record<string, string> = {
       gmail_send_email: `Kirim email ke ${String(args.to || '')} dengan subjek "${String(args.subject || '')}"`,
       calendar_create_event: `Buat acara "${String(args.summary || '')}" pada ${String(args.startIso || '')}`,
-      chrome_click_element: `Klik elemen (${String(args.selector || args.textMatch || '')}) di tab aktif`,
+      chrome_click_element: `Klik elemen (${String(args.selector || args.textMatch || '')}) di halaman aktif`,
       chrome_fill_input: `Isi input "${String(args.selector || '')}" dengan "${String(args.value || '').slice(0, 60)}"`,
     };
     const approved = await callbacks.onRequestConfirm({
@@ -220,7 +285,7 @@ async function executeAgentTool(
       agentName,
       actionType: name as PendingConfirmation['actionType'],
       title: `Konfirmasi Aksi: ${name}`,
-      target: String(args.to || args.summary || args.selector || args.textMatch || 'Chrome Tab'),
+      target: String(args.to || args.summary || args.selector || args.textMatch || 'Halaman Web'),
       summary: summaryMap[name] || `Jalankan ${name}`,
       args,
     });
@@ -233,10 +298,14 @@ async function executeAgentTool(
   switch (name) {
     case 'chrome_get_page_context':
       return getActivePageContext();
+    case 'chrome_inspect_interactive':
+      return inspectInteractiveElements(args.limit ? Number(args.limit) : 60);
     case 'chrome_list_tabs':
       return listChromeTabs();
     case 'chrome_open_tab':
       return openChromeTab(String(args.url || ''));
+    case 'chrome_navigate':
+      return navigateActiveTab(String(args.url || ''));
     case 'chrome_click_element':
       return clickChromeElement({
         selector: args.selector ? String(args.selector) : undefined,
@@ -246,6 +315,21 @@ async function executeAgentTool(
       return fillChromeInput({
         selector: String(args.selector || ''),
         value: String(args.value || ''),
+      });
+    case 'chrome_select_option':
+      return selectChromeOption({
+        selector: String(args.selector || ''),
+        value: String(args.value || ''),
+      });
+    case 'chrome_scroll':
+      return scrollChromePage({
+        direction: (args.direction as 'up' | 'down' | 'top' | 'bottom') || 'down',
+        amount: args.amount ? Number(args.amount) : undefined,
+      });
+    case 'chrome_press_key':
+      return pressChromeKey({
+        key: String(args.key || 'Enter'),
+        selector: args.selector ? String(args.selector) : undefined,
       });
     case 'chrome_scrape_elements':
       return scrapeChromeElements({
@@ -301,13 +385,23 @@ export async function runMuseAgent(params: {
   skill: SkillDefinition;
   task: string;
   attachedContext?: string;
+  autoPilot?: boolean;
   callbacks: RunAgentCallbacks;
 }): Promise<string> {
-  const { agentId, agentName, muse, skill, task, attachedContext, callbacks } = params;
+  const {
+    agentId,
+    agentName,
+    muse,
+    skill,
+    task,
+    attachedContext,
+    autoPilot = false,
+    callbacks,
+  } = params;
 
   if (!muse.apiKey.trim()) {
     throw new Error(
-      `API Key Gemini belum diisi untuk akun "${muse.name}". Buka tab Muse & Agent untuk mengisi API Key.`
+      `API Key Gemini belum diisi untuk akun "${muse.name}". Buka tab Muse Akun untuk mengisi API Key.`
     );
   }
 
@@ -329,13 +423,13 @@ export async function runMuseAgent(params: {
     .filter(Boolean);
 
   const initialPrompt = attachedContext
-    ? `${task}\n\n--- KONTEKS HALAMAN CHROME AKTIF ---\n${attachedContext}`
+    ? `${task}\n\n--- KONTEKS HALAMAN WEB AKTIF ---\n${attachedContext}`
     : task;
 
   const contents: GeminiContent[] = [{ role: 'user', parts: [{ text: initialPrompt }] }];
   let finalOutput = '';
 
-  const maxTurns = 6;
+  const maxTurns = 10;
   for (let turn = 0; turn < maxTurns; turn++) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
       muse.model
@@ -399,7 +493,14 @@ export async function runMuseAgent(params: {
 
       let toolResult: unknown;
       try {
-        toolResult = await executeAgentTool(fc.name, fcArgs, agentId, agentName, callbacks);
+        toolResult = await executeAgentTool(
+          fc.name,
+          fcArgs,
+          agentId,
+          agentName,
+          autoPilot,
+          callbacks
+        );
         callbacks.onLog(
           makeLog(
             'tool_result',

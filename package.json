@@ -1,13 +1,42 @@
 {
   "name": "multi-muse-ai",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Multi-Muse AI — Chrome Extension & Side Panel untuk Multi-Akun AI Agent Orchestrator, Skill Library, Chrome Automation, dan Google Workspace",
+  "description": "Multi-Muse AI — Chrome Extension & Electron Desktop App untuk Multi-Akun AI Agent Orchestrator, Skill Library, Kontrol Web Otomatis, dan Google Workspace",
+  "main": "electron/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "electron": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "dist:linux": "npm run build && electron-builder --linux"
+  },
+  "build": {
+    "appId": "com.zieerahman.multimuseai",
+    "productName": "Multi-Muse AI",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icons/icon128.png"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "public/icons/icon128.png"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "public/icons/icon128.png"
+    }
   },
   "dependencies": {
     "lucide-react": "^0.511.0",
@@ -20,6 +49,8 @@
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.4",
     "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12",
     "tailwindcss": "^4.1.7",
     "typescript": "~5.8.3",
     "vite": "^6.3.5"

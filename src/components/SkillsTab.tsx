@@ -24,10 +24,15 @@ interface SkillsTabProps {
 
 const TOOL_LABELS: Record<AgentToolName, string> = {
   chrome_get_page_context: 'Baca Tab Aktif',
+  chrome_inspect_interactive: 'Petakan Elemen Web',
   chrome_list_tabs: 'Daftar Tab Chrome',
   chrome_open_tab: 'Buka Tab Baru',
+  chrome_navigate: 'Navigasi URL',
   chrome_click_element: 'Klik Elemen Web',
   chrome_fill_input: 'Isi Form Web',
+  chrome_select_option: 'Pilih Dropdown',
+  chrome_scroll: 'Scroll Halaman',
+  chrome_press_key: 'Tekan Keyboard',
   chrome_scrape_elements: 'Scrape DOM',
   gmail_list_messages: 'Baca Inbox Gmail',
   gmail_read_message: 'Baca Isi Email',
