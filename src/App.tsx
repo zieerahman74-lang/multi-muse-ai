@@ -448,11 +448,26 @@ export const App: React.FC = () => {
           <AccountsDashboard
             accounts={museAccounts}
             selectedMuseId={selectedMuseId}
+            totalSkillsCount={skills.filter((s) => s.enabled).length}
+            runningAgentsCount={runningCount}
             onSelectMuse={setSelectedMuseId}
             onOpenBroadcast={() => setActiveTab('orchestrator')}
             onOpenMuseTalk={() => setActiveTab('chat')}
             onOpenAddAccount={() => setActiveTab('muses')}
             onOpenStudio={() => setActiveTab('studio')}
+            onOpenSkills={() => setActiveTab('skills')}
+            onQuickCommandAll={(goal) => {
+              const activeCount = museAccounts.filter((m) => m.isActive).length;
+              setActiveTab('orchestrator');
+              void handleLaunchSwarm({
+                goal,
+                mode: 'multi_muse',
+                agentCount: Math.max(activeCount, 2),
+                skillId: 'auto',
+                includePageContext: true,
+                autoPilot: true,
+              });
+            }}
             isGridView={activeTab === 'grid'}
           />
         );
