@@ -108,39 +108,50 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-indigo-400" />
             <span className="text-xs font-semibold tracking-wide text-slate-200 uppercase">
-              Perintah Multi-Muse Agent
+              Agen Inti — Bagi Tugas ke Semua Muse
             </span>
           </div>
-          <span className="text-[11px] text-slate-400">
-            {activeMuses.length} Muse Aktif
+          <span className="text-[11px] text-emerald-300 font-medium">
+            {activeMuses.length} Muse Siap
           </span>
         </div>
 
         {/* Mode & Muse Selection */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onClick={() => setMode('single_muse')}
-            className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-medium transition cursor-pointer ${
               mode === 'single_muse'
                 ? 'border-indigo-500/70 bg-indigo-500/15 text-indigo-200'
                 : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Bot className="h-3.5 w-3.5" />
-            1 Muse → Multi Agent
+            <Bot className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">1 Muse</span>
           </button>
           <button
             type="button"
             onClick={() => setMode('multi_muse')}
-            className={`flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1 rounded-xl border px-2 py-2 text-[11px] font-medium transition cursor-pointer ${
               mode === 'multi_muse'
                 ? 'border-purple-500/70 bg-purple-500/15 text-purple-200'
                 : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Layers className="h-3.5 w-3.5" />
-            Multi-Muse Paralel
+            <Layers className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Multi-Muse</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMode('multi_muse');
+              setAgentCount(Math.max(activeMuses.length, 2));
+              setSkillId('auto');
+            }}
+            className="flex items-center justify-center gap-1 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2 py-2 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20 transition cursor-pointer"
+          >
+            <span className="truncate">⚡ Semua ({activeMuses.length})</span>
           </button>
         </div>
 
@@ -179,7 +190,7 @@ export const OrchestratorTab: React.FC<OrchestratorTabProps> = ({
             <input
               type="range"
               min={1}
-              max={5}
+              max={Math.max(20, activeMuses.length)}
               value={agentCount}
               onChange={(e) => setAgentCount(Number(e.target.value))}
               className="w-full accent-indigo-500 cursor-pointer mt-1"

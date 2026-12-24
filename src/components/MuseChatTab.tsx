@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ExternalLink,
   Key,
   Loader2,
   Send,
@@ -150,16 +149,6 @@ export const MuseChatTab: React.FC<MuseChatTabProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <a
-            href="https://muse.ai"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-purple-200 hover:bg-white/10"
-            title="Buka situs muse.ai di tab baru"
-          >
-            <ExternalLink className="h-3 w-3" />
-            muse.ai
-          </a>
           {messages.length > 0 && (
             <button
               type="button"
