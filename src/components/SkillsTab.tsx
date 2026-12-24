@@ -70,12 +70,35 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({
   onUseSkillInOrchestrator,
 }) => {
   const [creating, setCreating] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('all');
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [promptTemplate, setPromptTemplate] = useState('');
   const [selectedTools, setSelectedTools] = useState<AgentToolName[]>([
     'chrome_get_page_context',
   ]);
+
+  const categories = [
+    { id: 'all', label: 'Semua' },
+    { id: 'research', label: 'Riset' },
+    { id: 'email', label: 'Email' },
+    { id: 'chrome', label: 'Kontrol Web' },
+    { id: 'workspace', label: 'Workspace' },
+    { id: 'content', label: 'Konten' },
+    { id: 'coding', label: 'Coding' },
+    { id: 'custom', label: 'Kustom' },
+  ];
+
+  const filteredSkills = skills.filter((s) => {
+    const matchCat = activeCategory === 'all' || s.category === activeCategory;
+    const q = searchQuery.trim().toLowerCase();
+    const matchQuery =
+      !q ||
+      s.name.toLowerCase().includes(q) ||
+      s.description.toLowerCase().includes(q);
+    return matchCat && matchQuery;
+  });
 
   const toggleTool = (t: AgentToolName) => {
     setSelectedTools((prev) =>
@@ -104,15 +127,15 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({
   };
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
             <Sparkles className="h-4 w-4 text-indigo-400" />
-            Skill Library Siap Pakai ({skills.filter((s) => s.enabled).length}/{skills.length})
+            Skill Library ({skills.filter((s) => s.enabled).length}/{skills.length} Aktif)
           </h2>
           <p className="text-[11px] text-slate-400">
-            Skill memberi instruksi ahli & akses tool ke Muse Agent.
+            100 skill siap pakai + buat skill kustom sendiri.
           </p>
         </div>
         <button
@@ -123,6 +146,37 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({
           <Plus className="h-3.5 w-3.5" />
           Buat Skill
         </button>
+      </div>
+
+      {/* Search & Category Filter */}
+      <div className="space-y-2">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Cari dari ${skills.length} skill (misal: TikTok, SEO, Gmail, SQL)...`}
+            className="w-full rounded-xl border border-slate-800 bg-slate-900/90 pl-8 pr-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-1">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setActiveCategory(cat.id)}
+              className={`rounded-lg px-2 py-1 text-[10px] font-medium transition cursor-pointer ${
+                activeCategory === cat.id
+                  ? 'bg-indigo-500 text-white'
+                  : 'bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200'
+              }`}
+            >
+              {cat.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {creating && (
@@ -194,7 +248,15 @@ export const SkillsTab: React.FC<SkillsTabProps> = ({
       )}
 
       <div className="space-y-2.5">
-        {skills.map((skill) => (
+        <div className="text-[11px] text-slate-500 px-0.5">
+          Menampilkan {filteredSkills.length} dari {skills.length} skill
+        </div>
+        {filteredSkills.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-slate-800 p-5 text-center text-xs text-slate-400">
+            Tidak ada skill yang cocok dengan pencarian "{searchQuery}".
+          </div>
+        )}
+        {filteredSkills.map((skill) => (
           <div
             key={skill.id}
             className={`rounded-2xl border p-3 transition ${

@@ -66,7 +66,17 @@ export async function saveMuseAccounts(accounts: MuseAccount[]): Promise<void> {
 export async function loadSkills(): Promise<SkillDefinition[]> {
   const saved = await readItem<SkillDefinition[]>(STORAGE_KEYS.SKILLS);
   if (saved && Array.isArray(saved) && saved.length > 0) {
-    return saved;
+    const savedMap = new Map(saved.map((s) => [s.id, s]));
+    const mergedBuiltIns = DEFAULT_SKILLS.map((def) => {
+      const existing = savedMap.get(def.id);
+      return existing ? { ...def, enabled: existing.enabled } : def;
+    });
+    const customSkills = saved.filter((s) => !s.isBuiltIn);
+    const merged = [...mergedBuiltIns, ...customSkills];
+    if (merged.length !== saved.length) {
+      await writeItem(STORAGE_KEYS.SKILLS, merged);
+    }
+    return merged;
   }
   await writeItem(STORAGE_KEYS.SKILLS, DEFAULT_SKILLS);
   return DEFAULT_SKILLS;
