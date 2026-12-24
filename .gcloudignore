@@ -1,0 +1,9 @@
+.git/
+.github/
+.env*
+electron/
+release/
+node_modules/
+src/
+*.tsbuildinfo
+*.log

@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "sacred-wave-rtpdm",
+    "production": "sacred-wave-rtpdm"
+  }
+}

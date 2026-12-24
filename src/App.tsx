@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Bot, Link2, Sparkles, Users, Wrench } from 'lucide-react';
+import { Bot, Link2, Sparkles, Users, Wand2, Wrench } from 'lucide-react';
 import {
   ChromePageContext,
   MuseAccount,
@@ -32,8 +32,9 @@ import { SkillsTab } from './components/SkillsTab';
 import { ConnectionsTab } from './components/ConnectionsTab';
 import { ConfirmActionModal } from './components/ConfirmActionModal';
 import { ElectronBrowserPane } from './components/ElectronBrowserPane';
+import { CreativeStudioTab } from './components/CreativeStudioTab';
 
-type TabId = 'orchestrator' | 'muses' | 'skills' | 'connections';
+type TabId = 'orchestrator' | 'studio' | 'muses' | 'skills' | 'connections';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('orchestrator');
@@ -414,11 +415,12 @@ export const App: React.FC = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <nav className="mt-2.5 grid grid-cols-4 gap-1 rounded-xl bg-slate-900/90 p-1 border border-slate-800/80">
+        <nav className="mt-2.5 grid grid-cols-5 gap-1 rounded-xl bg-slate-900/90 p-1 border border-slate-800/80">
           {(
             [
-              { id: 'orchestrator', label: 'Orchestrator', icon: Bot },
-              { id: 'muses', label: 'Muse Akun', icon: Users },
+              { id: 'orchestrator', label: 'Agent', icon: Bot },
+              { id: 'studio', label: 'Studio', icon: Wand2 },
+              { id: 'muses', label: 'Muse', icon: Users },
               { id: 'skills', label: 'Skill', icon: Wrench },
               { id: 'connections', label: 'Koneksi', icon: Link2 },
             ] as const
@@ -461,6 +463,14 @@ export const App: React.FC = () => {
                 prev.filter((a) => a.status === 'running' || a.status === 'waiting_confirm')
               )
             }
+          />
+        )}
+
+        {activeTab === 'studio' && (
+          <CreativeStudioTab
+            museAccounts={museAccounts}
+            selectedMuseId={selectedMuseId}
+            onSelectMuseId={setSelectedMuseId}
           />
         )}
 
