@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Multi-Muse AI — Orchestrator & Workspace Agent",
+  "version": "1.0.0",
+  "description": "Aplikasi Multi-Muse AI di Chrome Side Panel: kelola multi-akun Muse, spawn banyak agent paralel dari satu Muse, skill library siap pakai, otomasi Chrome, dan koneksi Gmail/Google Workspace.",
+  "permissions": [
+    "sidePanel",
+    "activeTab",
+    "tabs",
+    "scripting",
+    "storage",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://generativelanguage.googleapis.com/*",
+    "https://gmail.googleapis.com/*",
+    "https://www.googleapis.com/*",
+    "https://docs.googleapis.com/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "action": {
+    "default_title": "Buka Multi-Muse AI Side Panel"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
